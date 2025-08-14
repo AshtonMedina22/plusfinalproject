@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SheCodes Weather App</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center px-4">
+  <div class="bg-gray-800 p-8 rounded-3xl shadow-xl w-full max-w-xl">
+    <form id="weather-form" class="flex items-center gap-4 mb-6" data-netlify="true">
+      <input
+        id="city-input"
+        type="text"
+        placeholder="Enter a city.."
+        required
+        class="flex-grow px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition text-white"
+      />
+      <button
+        type="submit"
+        class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-3 rounded-lg transition font-semibold"
+      >
+        Search
+      </button>
+    </form>
+
+    <div id="weather-info" class="hidden">
+      <h1 id="city" class="text-3xl font-extrabold mb-2">City</h1>
+      <p id="details" class="text-sm text-gray-300 mb-2">Date, weather description</p>
+      <p id="humidity-wind" class="text-sm mb-4">
+        Humidity: <span id="humidity" class="font-semibold text-red-400"></span>,
+        Wind: <span id="wind" class="font-semibold text-red-400"></span>
+      </p>
+      <div class="flex items-center mb-6">
+        <img id="icon" src="" alt="Weather Icon" class="w-16 h-16 mr-4" />
+        <span class="text-5xl font-bold"><span id="temperature"></span>°F</span>
+      </div>
+    </div>
+
+    <!-- Forecast Section -->
+    <div id="forecast" class="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center text-sm mt-4"></div>
+
+    <hr class="my-6 border-gray-700" />
+
+    <footer class="text-center text-sm text-gray-400">
+      This project was coded by
+      <a
+        href="https://github.com/AshtonMedina22"
+        target="_blank"
+        class="text-purple-400 hover:underline font-medium"
+      >Ashton Medina</a>,
+      is <a
+        href="https://github.com/AshtonMedina22"
+        target="_blank"
+        class="text-purple-400 hover:underline font-medium"
+      >open-sourced on GitHub</a>
+      and <a
+        href="https://your-netlify-url.netlify.app"
+        target="_blank"
+        class="text-purple-400 hover:underline font-medium"
+        id="netlify-link"
+      >hosted on Netlify</a>.
+    </footer>
+  </div>
+
+  <script type="module">
+    const form = document.getElementById("weather-form");
+    const cityInput = document.getElementById("city-input");
+
+    const cityEl = document.getElementById("city");
+    const detailsEl = document.getElementById("details");
+    const humidityEl = document.getElementById("humidity");
+    const windEl = document.getElementById("wind");
+    const temperatureEl = document.getElementById("temperature");
+    const iconEl = document.getElementById("icon");
+    const weatherInfo = document.getElementById("weather-info");
+    const forecastEl = document.getElementById("forecast");
+
+    const API_KEY = "df0784t786f3bo13067efba6f53aff47";
+
+    function formatDate(timestamp) {
+      const date = new Date(timestamp * 1000);
+      const options = { weekday: "long", hour: "2-digit", minute: "2-digit" };
+      return date.toLocaleString("en-US", options);
+    }
+
+    function formatDay(timestamp) {
+      const date = new Date(timestamp * 1000);
+      return date.toLocaleDateString("en-US", { weekday: "short" });
+    }
+
+    async function displayForecast(coordinates) {
+      const apiUrl = `https://api.shecodes.io/weather/v1/forecast?lon=${coordinates.longitude}&lat=${coordinates.latitude}&key=${API_KEY}&units=imperial`;
+      const response = await fetch(apiUrl);
+      const data = await response.json();
+
+      forecastEl.innerHTML = data.daily.slice(0, 5).map((day) => {
+        return `
+          <div class="bg-gray-700 p-3 rounded-xl">
+            <div class="font-bold">${formatDay(day.time)}</div>
+            <img src="${day.condition.icon_url}" class="mx-auto w-10" />
+            <div class="text-purple-300 font-semibold">${Math.round(day.temperature.maximum)}° | ${Math.round(day.temperature.minimum)}°</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function searchCity(city) {
+      try {
+        const apiUrl = `https://api.shecodes.io/weather/v1/current?query=${city}&key=${API_KEY}&units=imperial`;
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+
+        cityEl.textContent = data.city;
+        detailsEl.textContent = `${formatDate(data.time)}, ${data.condition.description}`;
+        humidityEl.textContent = `${data.temperature.humidity}%`;
+        windEl.textContent = `${data.wind.speed} mph`;
+        temperatureEl.textContent = Math.round(data.temperature.current);
+        iconEl.src = data.condition.icon_url;
+        iconEl.alt = data.condition.description;
+
+        weatherInfo.classList.remove("hidden");
+
+        await displayForecast(data.coordinates);
+      } catch (error) {
+        alert("City not found. Please try again.");
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const city = cityInput.value.trim();
+      if (city) {
+        searchCity(city);
+      }
+    });
+
+    // Default city on load
+    searchCity("New York");
+  </script>
+</body>
+</html>
